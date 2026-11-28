@@ -1,0 +1,75 @@
+import 'package:get/get.dart';
+import 'package:stackfood_multivendor_restaurant/features/commission/domain/models/commission_model.dart';
+import 'package:stackfood_multivendor_restaurant/features/commission/domain/repositories/commission_repository.dart';
+
+class CommissionController extends GetxController implements GetxService {
+  final CommissionRepository commissionRepository;
+  CommissionController({required this.commissionRepository});
+
+  CommissionSummaryModel? summary;
+  List<CommissionRecordModel>? debts;
+  List<CommissionRecordModel>? settlements;
+  CommissionRecordModel? settlementDetails;
+  int? debtsPageSize;
+  int? settlementsPageSize;
+  bool isLoading = false;
+  bool isDetailsLoading = false;
+  final List<int> _debtOffsets = [];
+  final List<int> _settlementOffsets = [];
+
+  Future<void> getSummary() async {
+    summary = null;
+    update();
+    summary = await commissionRepository.getSummary();
+    update();
+  }
+
+  Future<void> getDebts({int offset = 1, String? from, String? to}) async {
+    if(offset == 1) {
+      debts = null;
+      debtsPageSize = null;
+      _debtOffsets.clear();
+      isLoading = true;
+      update();
+    }
+    if(_debtOffsets.contains(offset)) return;
+    _debtOffsets.add(offset);
+    CommissionListModel? response = await commissionRepository.getDebts(offset: offset, from: from, to: to);
+    debts ??= [];
+    if(response != null) {
+      debts!.addAll(response.records);
+      debtsPageSize = response.totalSize;
+    }
+    isLoading = false;
+    update();
+  }
+
+  Future<void> getSettlements({int offset = 1, String? from, String? to}) async {
+    if(offset == 1) {
+      settlements = null;
+      settlementsPageSize = null;
+      _settlementOffsets.clear();
+      isLoading = true;
+      update();
+    }
+    if(_settlementOffsets.contains(offset)) return;
+    _settlementOffsets.add(offset);
+    CommissionListModel? response = await commissionRepository.getSettlements(offset: offset, from: from, to: to);
+    settlements ??= [];
+    if(response != null) {
+      settlements!.addAll(response.records);
+      settlementsPageSize = response.totalSize;
+    }
+    isLoading = false;
+    update();
+  }
+
+  Future<void> getSettlementDetails(int id) async {
+    settlementDetails = null;
+    isDetailsLoading = true;
+    update();
+    settlementDetails = await commissionRepository.getSettlementDetails(id);
+    isDetailsLoading = false;
+    update();
+  }
+}

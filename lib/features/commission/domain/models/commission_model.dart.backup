@@ -1,0 +1,79 @@
+class CommissionSummaryModel {
+  final double due;
+  final double paid;
+  final double netDebt;
+
+  CommissionSummaryModel({required this.due, required this.paid, required this.netDebt});
+
+  factory CommissionSummaryModel.fromJson(Map<String, dynamic> json) {
+    return CommissionSummaryModel(
+      due: _toDouble(json['due'] ?? json['payable'] ?? json['المستحق']),
+      paid: _toDouble(json['paid'] ?? json['settled'] ?? json['المسدد']),
+      netDebt: _toDouble(json['net_debt'] ?? json['netDebt'] ?? json['debt'] ?? json['صافي_الديون']),
+    );
+  }
+}
+
+class CommissionListModel {
+  final int? totalSize;
+  final int? limit;
+  final int? offset;
+  final List<CommissionRecordModel> records;
+
+  CommissionListModel({this.totalSize, this.limit, this.offset, required this.records});
+
+  factory CommissionListModel.fromJson(Map<String, dynamic> json) {
+    final dynamic rawList = json['data'] ?? json['debts'] ?? json['settlements'] ?? json['orders'] ?? [];
+    return CommissionListModel(
+      totalSize: _toInt(json['total_size'] ?? json['totalSize'] ?? json['total']),
+      limit: _toInt(json['limit']),
+      offset: _toInt(json['offset']),
+      records: rawList is List ? rawList.map((item) => CommissionRecordModel.fromJson(Map<String, dynamic>.from(item))).toList() : [],
+    );
+  }
+}
+
+class CommissionRecordModel {
+  final int? id;
+  final int? orderId;
+  final double amount;
+  final double commissionAmount;
+  final String? status;
+  final String? date;
+  final List<CommissionRecordModel> orders;
+
+  CommissionRecordModel({
+    this.id,
+    this.orderId,
+    required this.amount,
+    required this.commissionAmount,
+    this.status,
+    this.date,
+    this.orders = const [],
+  });
+
+  factory CommissionRecordModel.fromJson(Map<String, dynamic> json) {
+    final dynamic rawOrders = json['orders'] ?? json['related_orders'] ?? [];
+    return CommissionRecordModel(
+      id: _toInt(json['id']),
+      orderId: _toInt(json['order_id'] ?? json['orderId']),
+      amount: _toDouble(json['amount'] ?? json['order_amount'] ?? json['total']),
+      commissionAmount: _toDouble(json['commission_amount'] ?? json['commission'] ?? json['debt_amount']),
+      status: json['status']?.toString() ?? json['payment_status']?.toString(),
+      date: (json['created_at'] ?? json['date'] ?? json['settled_at'])?.toString(),
+      orders: rawOrders is List ? rawOrders.map((item) => CommissionRecordModel.fromJson(Map<String, dynamic>.from(item))).toList() : const [],
+    );
+  }
+}
+
+double _toDouble(dynamic value) {
+  if(value == null) return 0;
+  if(value is num) return value.toDouble();
+  return double.tryParse(value.toString()) ?? 0;
+}
+
+int? _toInt(dynamic value) {
+  if(value == null) return null;
+  if(value is int) return value;
+  return int.tryParse(value.toString());
+}
