@@ -20,7 +20,6 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
 
 import 'helper/get_di.dart' as di;
-import 'firebase_options.dart';
 
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
@@ -28,9 +27,22 @@ final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  Map<String, Map<String, String>> languages = await di.init();
 
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  Map<String, Map<String, String>> languages = {};
+  try {
+    languages = await di.init();
+
+    // On Android, Firebase is auto-configured natively from google-services.json.
+    // Passing different options here throws "duplicate-app" and the app never
+    // draws anything (black screen), so initialize without options.
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp();
+    }
+  } catch (e, st) {
+    debugPrint('Startup error: $e\n$st');
+    runApp(_StartupErrorApp(error: '$e\n\n$st'));
+    return;
+  }
 
   NotificationBodyModel? body;
   try {
@@ -46,6 +58,31 @@ Future<void> main() async {
   } catch (_) {}
 
   runApp(MyApp(languages: languages, body: body));
+}
+
+/// Shown instead of a black screen if startup fails, so the error is visible.
+class _StartupErrorApp extends StatelessWidget {
+  final String error;
+  const _StartupErrorApp({required this.error});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              'Startup error:\n\n$error',
+              style: const TextStyle(color: Colors.red, fontSize: 12),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class MyApp extends StatelessWidget {
